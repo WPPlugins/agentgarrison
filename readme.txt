@@ -1,15 +1,15 @@
-=== AgentGarrison – AI Bot Control & LLM Optimizer ===
+=== AgentGarrison – AI Visibility, AEO, GEO, AI Bot & Agent Control ===
 Contributors:      rayetun
 Donate link:       https://wise.com/pay/me/mdrayhanu2
-Tags:              geo, llm optimizer, ai-seo, llms.txt, ai-bot
+Tags:              ai-bot, ai-seo, geo, llms.txt, ai visibility
 Requires at least: 6.2
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        1.1.0
+Stable tag:        1.2.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
-See whether AI assistants cite your site, control which AI bots can crawl it, and optimize content for ChatGPT, Perplexity, Claude & Gemini.
+AI visibility toolkit: GEO/AEO optimization, llms.txt, AI bot & agent control, and citation tracking for ChatGPT, Perplexity, Claude & Gemini.
 
 == Description ==
 
@@ -17,18 +17,15 @@ See whether AI assistants cite your site, control which AI bots can crawl it, an
 
 **Citation Monitor is the standout feature of AgentGarrison:** it queries AI assistants for your target questions and reports whether your site is actually cited, with a per-competitor breakdown, so you can measure and track your AI visibility over time — not only publish signals for AI to read, but see the result.
 
-**It combines fourteen modules in one plugin:** AI bot access control, AI agent control (Abilities/MCP governance for WordPress 7.1), llms.txt generation with a built-in validator, Markdown output for AI agents, an AI-ready Q&A block, local bot analytics with a live activity feed, LLM referral tracking, an AI readability content scorer, structured data with E-E-A-T trust signals, a citation monitor, a honeypot bot trap, email reports, white-label reports, and a composite AI Visibility Score.
+**It combines fifteen modules in one plugin:** AI bot access control, AI agent control (Abilities/MCP governance for WordPress 7.1), read-only MCP content tools for AI agents, llms.txt generation with a built-in validator, Markdown output for AI agents, an AI-ready Q&A block, local bot analytics with a live activity feed, LLM referral tracking, an AI readability content scorer, structured data with E-E-A-T trust signals, a citation monitor, a honeypot bot trap, email reports, white-label reports, and a composite AI Visibility Score.
 
-**Everything runs on your own WordPress install:** analytics, logs, and settings are stored in your own database. The only feature that can reach out to an AI provider is the optional Citation Monitor, and it is built for the WordPress 7.0 AI Client: when the site owner configures a provider under Settings → Connectors, AgentGarrison uses the core AI Client and never handles credentials itself. 
-On WordPress 6.x (or when no core provider is set up) it falls back to your own API key. Every other feature works with no account and no external service.
+**Everything runs on your own WordPress install:** analytics, logs, and settings live in your own database, and every core feature works with no account and no external service. The only optional outbound calls — the Citation Monitor and the AI assists — use the WordPress 7.0+ core AI Client (or your own key); see External Services below.
 
 = How AgentGarrison is organised =
 
-* **Modular**: each feature is a module you can enable or disable individually, so only what you use runs on your site
-* **Local first**: bot analytics, referral logs, and scores are stored in your own database
-* **Free features work out of the box**: no signup, no API key required
-* **Built on WordPress standards**: on WordPress 7.0+ it uses the core AI Client for any AI provider access, so the site owner configures the provider once under Settings → Connectors and credentials are managed by core, not the plugin
-* **Plays well with SEO plugins**: schema output automatically defers overlapping types when another SEO plugin is active, to prevent duplicate markup
+* **Modular & local-first**: enable only the modules you use; analytics, logs, and scores stay in your own database — no signup or API key required
+* **Built on WordPress standards**: on WordPress 7.0+ it uses the core AI Client, so providers are configured once under Settings → Connectors and credentials are managed by core, not the plugin
+* **Plays well with SEO plugins**: schema output defers overlapping types when another SEO plugin is active, preventing duplicate markup
 
 ---
 
@@ -48,12 +45,13 @@ Take back control of who can crawl your site. AgentGarrison ships with a built-i
 
 = 🛡️ AI Agent Control (WordPress 7.1) =
 
-WordPress 7.1 introduced the Abilities API mapped onto MCP, so AI agents can now *discover and run actions* on your site — not just read it. Agent Control is the write/act counterpart to Bot Control.
+WordPress 7.1 mapped the Abilities API onto MCP, so AI agents can now *run actions* on your site — not just read it. Agent Control is the write/act counterpart to Bot Control: govern which Abilities agents may access over MCP (allow or block a whole category, or override individual Abilities — built on the core `mcp_exposed_abilities` filter, off by default so activation never disrupts an existing setup), and keep a local audit log of every Ability execution (Ability, who, source, outcome), pruned on your retention schedule. Dormant on WordPress 6.x; activates automatically once the Abilities API is present.
 
-* **MCP exposure governance** — decide which Abilities AI agents may access over MCP: allow or block a whole category (namespace) at once, or override individual Abilities, exactly like Bot Control. Built on the core `mcp_exposed_abilities` filter, with a master switch that exposes nothing until you turn it on.
-* **Non-invasive by default** — AgentGarrison does not change what agents can reach unless you explicitly opt in to managing exposure, so activation never disrupts an existing MCP setup.
-* **Agent activity log** — every Ability execution is recorded locally (which Ability, who triggered it, from where, and the outcome), giving you a full audit trail. Pruned automatically on your data-retention schedule.
-* **Runs on any version** — the module is dormant and harmless on WordPress 6.x; it begins governing and logging automatically once the Abilities API is present.
+---
+
+= 🔌 MCP for Agents =
+
+Let AI agents *query* your published content over the Model Context Protocol, using the standard WordPress Abilities API — no scraping. Registers three read-only tools (search content, fetch a page as clean Markdown, site overview) under the `agentgarrison` namespace, so Agent Control governs them alongside every other Ability. Only already-public content is exposed — drafts, private, password-protected, and llms.txt-excluded posts never are. Activates automatically on WordPress 6.9+; a no-op on older versions.
 
 ---
 
@@ -232,6 +230,13 @@ No. The Citation Monitor ships with a Demo Mode that generates realistic citatio
 
 == Changelog ==
 
+= 1.2.0 =
+* New module — MCP for Agents: registers your published content as read-only WordPress Abilities (search content, page-as-Markdown, site overview) so AI agents can query your site over MCP. Governed by Agent Control and exposes only already-public content.
+* llms.txt — change history & drift alerts: logs a snapshot each time your llms.txt changes or its reachability flips, shown on the llms.txt screen, and emails you if the file breaks or unexpectedly loses a large share of its pages.
+* Analytics — unknown-crawler detection: flags bot-like visitors that crawl several pages but match no known bot (a possible new AI crawler), shown on the Analytics screen. Records the user-agent only, never an IP.
+* AI assists (optional): "Suggest with AI" drafts your llms.txt site summary, and "Get AI fixes" suggests concrete edits to raise a post's AI-readability score — both using your own configured AI provider (core AI Client on WP 7.0+, or a BYO key), only when clicked.
+* Renamed to "AI Visibility, AEO, GEO, AI Bot & Agent Control" to reflect what the plugin now does across AI search. Same plugin, same slug, no settings change.
+
 = 1.1.0 =
 * New module — AI Agent Control: governs which site Abilities are exposed to AI agents over MCP (WordPress 7.1 Abilities API), with category-level and per-Ability allow/block controls (grouped like Bot Control) and a master exposure switch that is off by default. Non-invasive — it never alters exposure unless you opt in to managing it.
 * New — Agent Activity Log: records every Ability an AI agent executes on your site (Ability, actor, source, outcome), stored locally and pruned on your retention schedule.
@@ -253,6 +258,9 @@ No. The Citation Monitor ships with a Demo Mode that generates realistic citatio
 * Privacy: suggested privacy-policy text and integration with WordPress Export/Erase Personal Data tools. Everything runs locally on your own site.
 
 == Upgrade Notice ==
+= 1.2.0 =
+Adds MCP content tools, llms.txt change history & drift alerts, unknown-crawler detection, and optional AI assists.
+
 = 1.1.0 =
 Adds AI Agent Control for WordPress 7.1 — govern which Abilities AI agents can run over MCP, with a full activity log. Dormant on older WordPress.
 
@@ -262,6 +270,8 @@ First public release of AgentGarrison.
 == External Services ==
 
 Every core AgentGarrison feature works entirely on your own server with no external requests. The only outbound connections are the optional, opt-in integrations below — none of them run unless you explicitly provide an API key.
+
+The optional AI assists — "Suggest with AI" for your llms.txt summary, and "Get AI fixes" in the Content Scorer — use the same AI provider you configure below (the WordPress core AI Client on 7.0+, or your own key). They send only the relevant content (your site name and recent page titles, or the post you are editing) and only when you click the button.
 
 On WordPress 7.0 and later, Citation Monitor uses the built-in core AI Client instead of the direct API calls below. In that case the site owner configures the AI provider once under Settings → Connectors, WordPress core manages the credentials and the outbound request, and AgentGarrison does not send data to any AI provider directly. The direct integrations below apply only on WordPress 6.x, or when a core AI provider is not configured.
 

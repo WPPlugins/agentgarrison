@@ -18,9 +18,18 @@
 	}
 
 	function showStatus( $el, msg, isError ) {
+		// Announce save/error results to screen readers as well as showing them.
+		$el.attr( { role: isError ? 'alert' : 'status', 'aria-live': isError ? 'assertive' : 'polite' } );
 		$el.text( msg ).css( 'color', isError ? '#C62828' : '#2E7D32' );
 		setTimeout( function () { $el.text( '' ); }, 3500 );
 	}
+
+	// Range/filter pill buttons: keep aria-pressed in step with the visual state.
+	$( document ).on( 'click', '.agentgarrison-range-btn', function () {
+		var $btn = $( this );
+		$btn.siblings( '.agentgarrison-range-btn' ).attr( 'aria-pressed', 'false' );
+		$btn.attr( 'aria-pressed', 'true' );
+	} );
 
 	// ── Module toggles (Settings page) ───────────────────────────────────────
 	$( document ).on( 'change', '.js-toggle-module', function () {
@@ -50,10 +59,10 @@
 			alert_email:    $( '#ag-alert-email' ).val(),
 			retention_days: $( '#ag-retention-days' ).val(),
 		}, function ( data ) {
-			$btn.prop( 'disabled', false ).text( 'Save Settings' );
+			$btn.prop( 'disabled', false ).text( bwT( 'saveSettings' ) );
 			showStatus( $( '.js-general-save-status' ), data.message );
 		}, function ( data ) {
-			$btn.prop( 'disabled', false ).text( 'Save Settings' );
+			$btn.prop( 'disabled', false ).text( bwT( 'saveSettings' ) );
 			showStatus( $( '.js-general-save-status' ), data.message, true );
 		} );
 	} );
@@ -127,13 +136,13 @@
 
 	$( document ).on( 'click', '.js-import-robots', function () {
 		var $btn = $( this );
-		$btn.prop( 'disabled', true ).text( 'Importing...' );
+		$btn.prop( 'disabled', true ).text( bwT( 'importing' ) );
 		bwPost( 'rayetun_ag_import_robots_txt', {}, function ( data ) {
 			$btn.closest( '.agentgarrison-callout' ).html(
-				'<span style="color:#2E7D32">✅ ' + data.message + '</span>'
+				'<span style="color:#2E7D32">✅ ' + bwEsc( data.message ) + '</span>'
 			);
 		}, function ( data ) {
-			$btn.prop( 'disabled', false ).text( 'Import Now' );
+			$btn.prop( 'disabled', false ).text( bwT( 'importNow' ) );
 			alert( data.message );
 		} );
 	} );
@@ -281,11 +290,11 @@
 		var $preview = $( '.js-llms-preview' );
 		$btn.prop( 'disabled', true ).text( bw.strings.regenerating );
 		bwPost( 'rayetun_ag_regenerate_llms', {}, function ( data ) {
-			$btn.prop( 'disabled', false ).text( 'Regenerate Now' );
+			$btn.prop( 'disabled', false ).text( bwT( 'regenerateNow' ) );
 			$preview.text( data.preview );
 			bwLlmsContent = data.preview;
 		}, function () {
-			$btn.prop( 'disabled', false ).text( 'Regenerate Now' );
+			$btn.prop( 'disabled', false ).text( bwT( 'regenerateNow' ) );
 		} );
 	} );
 
@@ -302,14 +311,20 @@
 		} );
 	} );
 
+	// Show the current file as soon as the llms.txt screen opens, instead of an
+	// empty "Click Regenerate" box when the file already exists.
+	if ( $( '.js-llms-preview' ).length && $( '.js-preview-llms' ).length ) {
+		$( '.js-preview-llms' ).first().trigger( 'click' );
+	}
+
 	// Copy llms.txt to clipboard.
 	$( document ).on( 'click', '.js-copy-llms', function () {
 		var $btn = $( this );
 		function doCopy( text ) {
 			if ( navigator.clipboard && navigator.clipboard.writeText ) {
 				navigator.clipboard.writeText( text ).then( function () {
-					$btn.text( 'Copied!' );
-					setTimeout( function () { $btn.text( 'Copy' ); }, 1500 );
+					$btn.text( bwT( 'copied' ) );
+					setTimeout( function () { $btn.text( bwT( 'copy' ) ); }, 1500 );
 				} );
 			} else {
 				var ta = document.createElement( 'textarea' );
@@ -318,8 +333,8 @@
 				ta.select();
 				try { document.execCommand( 'copy' ); } catch ( e ) {}
 				document.body.removeChild( ta );
-				$btn.text( 'Copied!' );
-				setTimeout( function () { $btn.text( 'Copy' ); }, 1500 );
+				$btn.text( bwT( 'copied' ) );
+				setTimeout( function () { $btn.text( bwT( 'copy' ) ); }, 1500 );
 			}
 		}
 		if ( bwLlmsContent ) {
@@ -360,9 +375,9 @@
 	// Validator.
 	$( document ).on( 'click', '.js-validate-llms', function () {
 		var $btn = $( this );
-		$btn.prop( 'disabled', true ).text( 'Validating...' );
+		$btn.prop( 'disabled', true ).text( bwT( 'validating' ) );
 		bwPost( 'rayetun_ag_validate_llms', {}, function ( data ) {
-			$btn.prop( 'disabled', false ).text( 'Run Validator' );
+			$btn.prop( 'disabled', false ).text( bwT( 'runValidator' ) );
 			$( '.js-validator-body' ).show();
 
 			// Stats.
@@ -398,7 +413,7 @@
 				$( '.js-llms-preview' ).text( data.content );
 			}
 		}, function () {
-			$btn.prop( 'disabled', false ).text( 'Run Validator' );
+			$btn.prop( 'disabled', false ).text( bwT( 'runValidator' ) );
 		} );
 	} );
 
@@ -435,7 +450,7 @@
 					data: {
 						labels: labels,
 						datasets: [ {
-							label: 'Bot Visits',
+							label: bwT( 'botVisits' ),
 							data: values,
 							fill: true,
 							backgroundColor: 'rgba(15,92,107,0.08)',
@@ -580,9 +595,9 @@
 				$tbody.append(
 					'<tr>' +
 					'<td>' + $( '<a>' ).attr( 'href', item.edit_link ).text( item.title ).prop( 'outerHTML' ) + '</td>' +
-					'<td><span class="agentgarrison-badge">' + item.type + '</span></td>' +
-					'<td><span class="agentgarrison-score-pill ' + cls + '">' + item.score + '</span></td>' +
-					'<td><button class="agentgarrison-btn agentgarrison-btn--sm js-rescore" data-id="' + item.id + '">Re-score</button></td>' +
+					'<td><span class="agentgarrison-badge">' + bwEsc( item.type ) + '</span></td>' +
+					'<td><span class="agentgarrison-score-pill ' + cls + '">' + parseInt( item.score, 10 ) + '</span></td>' +
+					'<td><button class="agentgarrison-btn agentgarrison-btn--sm js-rescore" data-id="' + parseInt( item.id, 10 ) + '">' + bwEsc( bwT( 'rescore' ) ) + '</button></td>' +
 					'</tr>'
 				);
 			} );
@@ -618,9 +633,9 @@
 			var cls = data.score >= 70 ? 'is-good' : ( data.score >= 50 ? 'is-mid' : 'is-low' );
 			$btn.closest( 'tr' ).find( '.agentgarrison-score-pill' )
 				.attr( 'class', 'agentgarrison-score-pill ' + cls ).text( data.score );
-			$btn.prop( 'disabled', false ).text( 'Re-score' );
+			$btn.prop( 'disabled', false ).text( bwT( 'rescore' ) );
 		}, function () {
-			$btn.prop( 'disabled', false ).text( 'Re-score' );
+			$btn.prop( 'disabled', false ).text( bwT( 'rescore' ) );
 		} );
 	} );
 
@@ -628,13 +643,13 @@
 	$( document ).on( 'click', '.js-ai-llms-summary', function () {
 		var $btn = $( this );
 		$btn.prop( 'disabled', true );
-		showStatus( $( '.js-ai-summary-status' ), 'Asking your AI provider…' );
+		showStatus( $( '.js-ai-summary-status' ), bwT( 'askingProvider' ) );
 		bwPost( 'rayetun_ag_ai_llms_summary', {}, function ( data ) {
 			$btn.prop( 'disabled', false );
 			if ( data.summary ) {
 				$( '#ag-site-context' ).val( data.summary );
 			}
-			showStatus( $( '.js-ai-summary-status' ), 'Drafted — review and Save.' );
+			showStatus( $( '.js-ai-summary-status' ), bwT( 'drafted' ) );
 		}, function ( data ) {
 			$btn.prop( 'disabled', false );
 			showStatus( $( '.js-ai-summary-status' ), data.message, true );
@@ -685,7 +700,7 @@
 		if ( logo ) { org['logo'] = { '@type': 'ImageObject', 'url': logo }; }
 
 		var pretty = JSON.stringify( schema, null, 2 );
-		$( '.js-schema-preview-title' ).text( 'Organization Schema' );
+		$( '.js-schema-preview-title' ).text( bwT( 'orgSchema' ) );
 		$( '.js-schema-preview' ).text( pretty );
 		$( '.js-schema-preview-meta' ).show();
 	} );
@@ -701,16 +716,16 @@
 			$( '.js-schema-preview-meta' ).show();
 		}, function ( data ) {
 			$btn.prop( 'disabled', false );
-			$( '.js-schema-preview' ).text( ( data && data.message ) || 'Could not build preview.' );
+			$( '.js-schema-preview' ).text( ( data && data.message ) || bwT( 'noPreview' ) );
 		} );
 	} );
 
 	// ── Schema — validator ────────────────────────────────────────────────────
 	$( document ).on( 'click', '.js-validate-schema', function () {
 		var $btn = $( this );
-		$btn.prop( 'disabled', true ).text( 'Validating...' );
+		$btn.prop( 'disabled', true ).text( bwT( 'validating' ) );
 		bwPost( 'rayetun_ag_validate_schema', { post_id: 0 }, function ( data ) {
-			$btn.prop( 'disabled', false ).text( 'Validate Schema' );
+			$btn.prop( 'disabled', false ).text( bwT( 'validateSchema' ) );
 			$( '.js-schema-validator' ).show();
 			$( '.js-validator-post-title' ).text( data.title || 'latest post' );
 			$( '.js-validator-summary' ).text(
@@ -754,8 +769,8 @@
 				$( '.js-validator-conflict-wrap' ).hide();
 			}
 		}, function ( data ) {
-			$btn.prop( 'disabled', false ).text( 'Validate Schema' );
-			alert( ( data && data.message ) || 'Validation failed.' );
+			$btn.prop( 'disabled', false ).text( bwT( 'validateSchema' ) );
+			alert( ( data && data.message ) || bwT( 'validationFailed' ) );
 		} );
 	} );
 
@@ -770,7 +785,7 @@
 			$pane.text( data.json ).show();
 		}, function ( data ) {
 			$btn.prop( 'disabled', false );
-			$pane.text( ( data && data.message ) || 'Could not build preview.' ).show();
+			$pane.text( ( data && data.message ) || bwT( 'noPreview' ) ).show();
 		} );
 	} );
 
@@ -820,7 +835,16 @@
 		var isDark = ! $wrap.hasClass( 'agentgarrison-dark' );
 		$wrap.toggleClass( 'agentgarrison-dark', isDark );
 		$( '.agentgarrison-dark-toggle__icon' ).text( isDark ? '☀️' : '🌙' );
+		$( this ).attr( 'aria-pressed', isDark ? 'true' : 'false' );
 		bwPost( 'rayetun_ag_toggle_dark_mode', { enabled: isDark ? 1 : 0 }, function () {}, function () {} );
+	} );
+
+	// ── Review request (one-time, AgentGarrison screens only) ───────────────────
+	$( document ).on( 'click', '.js-review-action', function () {
+		var choice = $( this ).data( 'action' );
+		bwPost( 'rayetun_ag_review_notice', { choice: choice }, function () {}, function () {} );
+		$( '.js-review-request' ).slideUp( 150 );
+		// "Leave a review" is a real link (opens wordpress.org in a new tab); let it through.
 	} );
 
 	// ── Email Digest settings ─────────────────────────────────────────────────
@@ -849,16 +873,21 @@
 
 	$( document ).on( 'click', '.js-send-test-digest', function () {
 		var $btn = $( this );
-		$btn.prop( 'disabled', true ).text( 'Sending...' );
+		$btn.prop( 'disabled', true ).text( bwT( 'sending' ) );
 		bwPost( 'rayetun_ag_send_test_digest', {}, function ( data ) {
-			$btn.prop( 'disabled', false ).text( 'Send Test Digest' );
+			$btn.prop( 'disabled', false ).text( bwT( 'sendTestDigest' ) );
 			showStatus( $( '.js-digest-save-status' ), data.message );
 		}, function () {
-			$btn.prop( 'disabled', false ).text( 'Send Test Digest' );
+			$btn.prop( 'disabled', false ).text( bwT( 'sendTestDigest' ) );
 		} );
 	} );
 
 	// ── Citation Monitor ──────────────────────────────────────────────────────
+	// Translatable UI strings come from PHP (wp_localize_script, rayetunAgData.strings).
+	function bwT( key ) {
+		var s = ( window.rayetunAgData && rayetunAgData.strings ) || {};
+		return s[ key ] || key;
+	}
 	function bwEsc( str ) { return $( '<span>' ).text( str == null ? '' : str ).html(); }
 	// Only allow http(s) URLs in hrefs. cited_url originates from external AI APIs,
 	// so a javascript:/data: scheme must never survive into an href attribute.
@@ -984,8 +1013,8 @@
 
 	$( document ).on( 'click', '.js-run-live-scan', function () {
 		var $btn = $( this );
-		$btn.prop( 'disabled', true ).text( 'Scanning live…' );
-		showStatus( $( '.js-citation-status' ), 'Querying your AI provider — this can take a moment.' );
+		$btn.prop( 'disabled', true ).text( bwT( 'scanningLive' ) );
+		showStatus( $( '.js-citation-status' ), bwT( 'querying' ) );
 		bwPost( 'rayetun_ag_run_live_scan', {}, function ( data ) {
 			$btn.prop( 'disabled', false ).text( '🔎 Run Live Scan' );
 			showStatus( $( '.js-citation-status' ), data.message );
@@ -998,7 +1027,7 @@
 
 	$( document ).on( 'click', '.js-run-demo-scan', function () {
 		var $btn = $( this );
-		$btn.prop( 'disabled', true ).text( 'Scanning...' );
+		$btn.prop( 'disabled', true ).text( bwT( 'scanning' ) );
 		bwPost( 'rayetun_ag_run_demo_scan', {}, function ( data ) {
 			$btn.prop( 'disabled', false ).text( '⚡ Run Demo Scan' );
 			showStatus( $( '.js-citation-status' ), data.message );
@@ -1019,13 +1048,19 @@
 	$( document ).on( 'click', '.js-save-api-keys', function () {
 		var $btn = $( this );
 		$btn.prop( 'disabled', true );
+		var remove = [];
+		$( '.js-remove-key:checked' ).each( function () { remove.push( $( this ).data( 'key' ) ); } );
 		bwPost( 'rayetun_ag_save_api_keys', {
 			anthropic:  $( '#ag-cm-anthropic' ).val(),
 			openai:     $( '#ag-cm-openai' ).val(),
 			perplexity: $( '#ag-cm-perplexity' ).val(),
+			remove:     remove,
 		}, function ( data ) {
 			$btn.prop( 'disabled', false );
 			showStatus( $( '.js-api-status' ), data.message );
+			// Reload so the "Saved — ends in …" hints reflect the new state; typed
+			// keys are cleared from the fields either way.
+			window.setTimeout( function () { window.location.reload(); }, 900 );
 		}, function ( data ) {
 			$btn.prop( 'disabled', false );
 			showStatus( $( '.js-api-status' ), data.message, true );
@@ -1071,16 +1106,16 @@
 	$( document ).on( 'click', '.js-generate-report', function () {
 		var $btn = $( this );
 		var days = $( '.js-report-period' ).val();
-		$btn.prop( 'disabled', true ).text( 'Generating...' );
+		$btn.prop( 'disabled', true ).text( bwT( 'generating' ) );
 		bwPost( 'rayetun_ag_generate_report', { days: days }, function ( data ) {
 			bwReportHtml = data.html;
-			$btn.prop( 'disabled', false ).text( 'Generate Report' );
+			$btn.prop( 'disabled', false ).text( bwT( 'generateReport' ) );
 			$( '.js-download-report, .js-print-report' ).show();
 			// Open report in new tab.
 			var w = window.open( '', '_blank' );
 			if ( w ) { w.document.write( bwReportHtml ); w.document.close(); }
 		}, function () {
-			$btn.prop( 'disabled', false ).text( 'Generate Report' );
+			$btn.prop( 'disabled', false ).text( bwT( 'generateReport' ) );
 		} );
 	} );
 
@@ -1108,39 +1143,50 @@
 		}
 	} );
 
-	// ── Onboarding Wizard ─────────────────────────────────────────────────────
+	// ── Onboarding Wizard (3 steps: AI bots → questions → done) ──────────────
 	var bwWizardStep = 1;
+	var BW_WIZARD_LAST = 3;
 
 	function bwWizardGoTo( step ) {
 		bwWizardStep = step;
 		$( '.ag-wizard-panel' ).removeClass( 'is-active' );
-		$( '.ag-wizard-panel[data-panel="' + step + '"]' ).addClass( 'is-active' );
+		var $panel = $( '.ag-wizard-panel[data-panel="' + step + '"]' ).addClass( 'is-active' );
 		$( '.ag-wizard-step' ).each( function () {
 			var s = parseInt( $( this ).data( 'step' ), 10 );
 			$( this ).toggleClass( 'is-active', s === step ).toggleClass( 'is-done', s < step );
 		} );
-		$( '.js-wizard-back' ).toggle( step > 1 && step < 4 );
-		$( '.js-wizard-next' ).toggle( step < 4 );
-		$( '.js-wizard-finish' ).toggle( step === 4 );
-		$( '.js-wizard-skip' ).toggle( step < 4 );
-		$( '.ag-wizard-footer' ).toggleClass( 'is-final', step === 4 );
+		$( '.js-wizard-back' ).prop( 'hidden', ! ( step > 1 && step < BW_WIZARD_LAST ) );
+		$( '.js-wizard-next' ).prop( 'hidden', step >= BW_WIZARD_LAST );
+		$( '.js-wizard-finish' ).prop( 'hidden', step !== BW_WIZARD_LAST );
+		$( '.js-wizard-skip' ).prop( 'hidden', step >= BW_WIZARD_LAST );
+		$( '.ag-wizard-footer' ).toggleClass( 'is-final', step === BW_WIZARD_LAST );
+		$panel.find( '.ag-wizard-title' ).attr( 'tabindex', '-1' ).trigger( 'focus' );
 	}
 
-	$( document ).on( 'click', '.ag-wizard-choice', function () {
+	$( document ).on( 'change', '.ag-wizard-choice input[type=radio]', function () {
 		$( '.ag-wizard-choice' ).removeClass( 'is-active' );
-		$( this ).addClass( 'is-active' );
-		$( this ).find( 'input[type=radio]' ).prop( 'checked', true );
+		$( this ).closest( '.ag-wizard-choice' ).addClass( 'is-active' );
+	} );
+
+	// A post-title idea fills the first empty question box.
+	$( document ).on( 'click', '.js-wizard-idea', function () {
+		var idea  = $( this ).data( 'idea' );
+		var $free = $( '.js-wizard-question' ).filter( function () { return ! $.trim( $( this ).val() ); } ).first();
+		if ( $free.length ) {
+			$free.val( idea ).trigger( 'focus' );
+			$( this ).prop( 'disabled', true );
+		}
 	} );
 
 	$( document ).on( 'click', '.js-wizard-next', function () {
 		var $btn = $( this );
-		$btn.prop( 'disabled', true );
 		var payload = { step: bwWizardStep };
 		if ( 1 === bwWizardStep ) {
 			payload.policy = $( 'input[name="bw_bot_policy"]:checked' ).val();
 		} else if ( 2 === bwWizardStep ) {
-			payload.context = $( '#ag-wizard-context' ).val();
+			payload.questions = $( '.js-wizard-question' ).map( function () { return $.trim( $( this ).val() ); } ).get();
 		}
+		$btn.prop( 'disabled', true );
 		bwPost( 'rayetun_ag_onboarding_step', payload, function () {
 			$btn.prop( 'disabled', false );
 			bwWizardGoTo( bwWizardStep + 1 );
@@ -1154,31 +1200,23 @@
 		if ( bwWizardStep > 1 ) { bwWizardGoTo( bwWizardStep - 1 ); }
 	} );
 
-	$( document ).on( 'click', '.js-wizard-generate', function () {
-		var $btn    = $( this );
-		var $status = $( '.js-wizard-generate-status' );
-		$btn.prop( 'disabled', true ).text( 'Generating...' );
-		bwPost( 'rayetun_ag_onboarding_step', { step: 3 }, function () {
-			$status.html( '<div class="ag-wizard-generate-icon">✅</div><p>Your llms.txt has been generated successfully!</p>' );
-			$btn.hide();
-		}, function () {
-			$btn.prop( 'disabled', false ).text( '⚡ Generate Now' );
-		} );
-	} );
+	function bwWizardClose() {
+		$( '#ag-wizard' ).fadeOut( 200 );
+		// Drop ?ag-setup=1 so a reload does not reopen the wizard.
+		if ( window.history && window.history.replaceState && /[?&]ag-setup=1/.test( window.location.search ) ) {
+			window.history.replaceState( null, '', window.location.href.replace( /([?&])ag-setup=1&?/, '$1' ).replace( /[?&]$/, '' ) );
+		}
+	}
 
 	$( document ).on( 'click', '.js-wizard-skip', function () {
-		bwPost( 'rayetun_ag_onboarding_skip', {}, function () {
-			$( '#ag-wizard' ).fadeOut( 200 );
-		} );
+		bwPost( 'rayetun_ag_onboarding_skip', {}, bwWizardClose, bwWizardClose );
 	} );
 
 	$( document ).on( 'click', '.js-wizard-finish', function () {
-		bwPost( 'rayetun_ag_onboarding_step', { step: 4 }, function () {
-			$( '#ag-wizard' ).fadeOut( 200 );
-			window.location.href = 'admin.php?page=agentgarrison';
-		}, function () {
-			$( '#ag-wizard' ).fadeOut( 200 );
-		} );
+		var target = $( this ).data( 'target' ) || 'admin.php?page=agentgarrison';
+		bwPost( 'rayetun_ag_onboarding_step', { step: BW_WIZARD_LAST }, function () {
+			window.location.href = target;
+		}, bwWizardClose );
 	} );
 
 	// ── Live Bot Activity feed (AJAX polling) ─────────────────────────────────
@@ -1286,7 +1324,7 @@
 				);
 				$pane.text( data.preview );
 			}, function ( data ) {
-				$pane.text( ( data && data.message ) || 'Could not build preview.' );
+				$pane.text( ( data && data.message ) || bwT( 'noPreview' ) );
 			} );
 		},
 	};
